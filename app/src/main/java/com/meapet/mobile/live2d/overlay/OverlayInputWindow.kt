@@ -450,7 +450,11 @@ class OverlayInputWindow(
         engaged = false
         hideIme()
         if (isVisible) {
-            try { windowManager.removeView(rootView) } catch (_: Exception) {}
+            try {
+                windowManager.removeView(rootView)
+            } catch (_: Exception) {
+                // 输入窗可能已被系统移除（服务销毁或焦点丢失）；hide 只需保证不再可见。
+            }
         }
         Log.d(TAG, "hide")
     }
@@ -550,7 +554,11 @@ class OverlayInputWindow(
                     .coerceIn(0, (dm.widthPixels - params.width).coerceAtLeast(0))
                 params.y = (event.rawY - grabOffsetY).toInt()
                     .coerceIn(0, (dm.heightPixels - params.height).coerceAtLeast(0))
-                try { windowManager.updateViewLayout(rootView, params) } catch (_: Exception) {}
+                try {
+                    windowManager.updateViewLayout(rootView, params)
+                } catch (_: Exception) {
+                    // 拖动更新与窗口移除存在竞态；窗口已不存在时无需再移动。
+                }
                 return true
             }
             MotionEvent.ACTION_UP -> {
@@ -634,7 +642,9 @@ class OverlayInputWindow(
     private fun hideIme() {
         try {
             imm.hideSoftInputFromWindow(editText.windowToken, 0)
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+            // 输入窗已销毁或输入法连接已断开；此时键盘本就无需再收起。
+        }
     }
 
     /**

@@ -169,7 +169,11 @@ class OverlayLockAskWindow(
     fun show(anchor: Rect) {
         mainHandler.removeCallbacks(autoHideRunnable)
         if (!scrimView.isAttachedToWindow) {
-            try { windowManager.addView(scrimView, scrimParams) } catch (_: Exception) {}
+            try {
+                windowManager.addView(scrimView, scrimParams)
+            } catch (_: Exception) {
+                // 服务收尾时窗口可能已拒绝挂载；卡片是否显示由下一步 addView 决定。
+            }
         }
         if (!isVisible) {
             try { windowManager.addView(card, params) } catch (_: Exception) { return }
@@ -202,10 +206,18 @@ class OverlayLockAskWindow(
     fun hide() {
         mainHandler.removeCallbacks(autoHideRunnable)
         if (card.isAttachedToWindow) {
-            try { windowManager.removeView(card) } catch (_: Exception) {}
+            try {
+                windowManager.removeView(card)
+            } catch (_: Exception) {
+                // 窗口可能已被系统移除；hide 只要求最终不可见，不要求 remove 必定成功。
+            }
         }
         if (scrimView.isAttachedToWindow) {
-            try { windowManager.removeView(scrimView) } catch (_: Exception) {}
+            try {
+                windowManager.removeView(scrimView)
+            } catch (_: Exception) {
+                // 同上：系统已收回遮罩时重复移除可安全忽略。
+            }
         }
     }
 

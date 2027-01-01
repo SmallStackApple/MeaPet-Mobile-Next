@@ -242,7 +242,11 @@ class OverlayBubbleWindow(context: Context) {
         }
         container.removeAllViews()
         if (isAdded) {
-            try { windowManager.removeView(container) } catch (_: Exception) {}
+            try {
+                windowManager.removeView(container)
+            } catch (_: Exception) {
+                // 气泡可能已被系统移除；清理只负责尽量摘除，不因重复移除中断。
+            }
         }
     }
 
@@ -269,7 +273,11 @@ class OverlayBubbleWindow(context: Context) {
 
         // 人物移动后同步气泡尾巴朝向
         applyTail(a)
-        try { windowManager.updateViewLayout(container, params) } catch (_: Exception) {}
+        try {
+            windowManager.updateViewLayout(container, params)
+        } catch (_: Exception) {
+            // 窗口被移除后仍可能收到位置回调；此时无需再更新布局。
+        }
     }
 
     /** 气泡在人物的哪一侧 → 尾巴朝哪边（朝外指向人物）。 */

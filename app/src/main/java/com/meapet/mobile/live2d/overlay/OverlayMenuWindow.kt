@@ -240,7 +240,11 @@ class OverlayMenuWindow(
         resetToolboxChildren()
         // 先加全屏遮罩，再加菜单面板 → 菜单在上，遮罩兜住面板外的点击
         if (!scrimView.isAttachedToWindow) {
-            try { windowManager.addView(scrimView, scrimParams) } catch (_: Exception) {}
+            try {
+                windowManager.addView(scrimView, scrimParams)
+            } catch (_: Exception) {
+                // 服务销毁时窗口令牌已失效；菜单会随服务一起消失，这里无需补偿。
+            }
         }
         // 不播入场动画：曾用 0.85+透明起步 + post 延迟动画，真机出现"缩小淡出后突然变大凝实再消失"
         // 的闪现（入场动画在关闭时序里被重播）。直接设终值，对齐 FA 的"开合无中间态"原则。
@@ -300,7 +304,11 @@ class OverlayMenuWindow(
         showing = false
         // 遮罩不参与动画，立即移除（它正在拦截触摸）
         if (scrimView.isAttachedToWindow) {
-            try { windowManager.removeView(scrimView) } catch (_: Exception) {}
+            try {
+                windowManager.removeView(scrimView)
+            } catch (_: Exception) {
+                // 窗口可能已被系统先行移除；失败不阻断后续的显示状态复位。
+            }
         }
         if (isVisible) {
             rootView.pivotX = rootView.width / 2f
@@ -319,7 +327,11 @@ class OverlayMenuWindow(
                         rootView.postOnAnimation {
                             // ③ 同步移除：removeViewImmediate 跳过异步退出动画，避免窗体泄漏补救闪。
                             if (rootView.isAttachedToWindow) {
-                                try { windowManager.removeViewImmediate(rootView) } catch (_: Exception) {}
+                                try {
+                                    windowManager.removeViewImmediate(rootView)
+                                } catch (_: Exception) {
+                                    // 退出动画期间窗口可能已被系统移除；重复移除失败仍是不可见状态。
+                                }
                             }
                             // ④ 移除后才释放幂等闸，杜绝淡出中重复 hide 重播动画。
                             hiding = false
@@ -348,10 +360,18 @@ class OverlayMenuWindow(
         mainHandler.removeCallbacks(autoHideRunnable)
         rootView.animate().cancel()
         if (scrimView.isAttachedToWindow) {
-            try { windowManager.removeViewImmediate(scrimView) } catch (_: Exception) {}
+            try {
+                windowManager.removeViewImmediate(scrimView)
+            } catch (_: Exception) {
+                // 截屏摘除期间系统可能已先行移除窗口；不阻断另一扇窗的摘除。
+            }
         }
         if (rootView.isAttachedToWindow) {
-            try { windowManager.removeViewImmediate(rootView) } catch (_: Exception) {}
+            try {
+                windowManager.removeViewImmediate(rootView)
+            } catch (_: Exception) {
+                // 同上：重复摘除失败不影响 detachedForCapture 的最终状态。
+            }
         }
         detachedForCapture = true
     }
@@ -401,7 +421,11 @@ class OverlayMenuWindow(
         // 垂直与人物中心对齐，钳制在屏内
         params.y = (a.centerY() - h / 2).coerceIn(0, (dm.heightPixels - h).coerceAtLeast(0))
 
-        try { windowManager.updateViewLayout(rootView, params) } catch (_: Exception) {}
+        try {
+            windowManager.updateViewLayout(rootView, params)
+        } catch (_: Exception) {
+            // 定位时窗口可能刚好被移除；下次显示会重新计算位置，无需补偿。
+        }
     }
 
     private fun resetAutoHide() {

@@ -122,6 +122,7 @@ class ScreenRecognitionService : AccessibilityService() {
             try {
                 (getSystemService(WINDOW_SERVICE) as WindowManager).removeViewImmediate(view)
             } catch (_: Exception) {
+                // hideRegionSelect 只保证框选层不再存在；窗口已被系统移除时无需重试。
             }
             regionSelectView = null
         }

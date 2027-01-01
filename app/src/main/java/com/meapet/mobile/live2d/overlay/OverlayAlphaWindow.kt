@@ -196,7 +196,11 @@ class OverlayAlphaWindow(
         showing = true
         if (!isVisible) {
             rootView.alpha = 0f
-            try { windowManager.addView(rootView, params) } catch (_: Exception) {}
+            try {
+                windowManager.addView(rootView, params)
+            } catch (_: Exception) {
+                // 服务收尾时窗口令牌已失效；透明度窗随服务销毁，这里不做补偿。
+            }
         }
         place()
         rootView.post {
@@ -216,7 +220,11 @@ class OverlayAlphaWindow(
             rootView.animate().cancel()
             rootView.animate().alpha(0f).setDuration(180).withEndAction {
                 if (rootView.isAttachedToWindow) {
-                    try { windowManager.removeView(rootView) } catch (_: Exception) {}
+                    try {
+                        windowManager.removeView(rootView)
+                    } catch (_: Exception) {
+                        // 淡出结束时窗口可能已被系统移除；忽略竞态即可完成隐藏。
+                    }
                 }
             }.start()
         }
@@ -248,7 +256,11 @@ class OverlayAlphaWindow(
         params.x = if (sideRight) a.right + gap else a.left - w - gap
         params.x = params.x.coerceIn(0, (dm.widthPixels - w).coerceAtLeast(0))
         params.y = (a.centerY() - h / 2).coerceIn(0, (dm.heightPixels - h).coerceAtLeast(0))
-        try { windowManager.updateViewLayout(rootView, params) } catch (_: Exception) {}
+        try {
+            windowManager.updateViewLayout(rootView, params)
+        } catch (_: Exception) {
+            // 定位时窗口可能已不存在；窗口销毁后无需再更新位置。
+        }
     }
 
     private fun resetAutoHide() {

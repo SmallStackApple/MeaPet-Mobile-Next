@@ -147,7 +147,13 @@ class TranslationOverlay(private val context: Context) {
 
     fun clear() {
         mainHandler.removeCallbacksAndMessages(null)
-        placed.forEach { (view, _) -> try { wm.removeView(view) } catch (_: Exception) {} }
+        placed.forEach { (view, _) ->
+            try {
+                wm.removeView(view)
+            } catch (_: Exception) {
+                // clear 可重复调用或窗口已被系统移除；逐个失败不阻断清空记录。
+            }
+        }
         placed.clear()
     }
 

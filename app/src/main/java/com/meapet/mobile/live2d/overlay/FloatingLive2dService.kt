@@ -1055,7 +1055,11 @@ class FloatingLive2dService : Service(), SelfCaptureShield {
             // 延迟移除视图——SurfaceView 可能有未完成的绘制回调，
             // 立即 removeView 会导致 pending callback 中 getParent() 为 null → NPE
             android.os.Handler(android.os.Looper.getMainLooper()).post {
-                try { windowManager?.removeView(glSurfaceView) } catch (_: Exception) {}
+                try {
+                    windowManager?.removeView(glSurfaceView)
+                } catch (_: Exception) {
+                    // 销毁流程中系统可能已先行移除视图；失败不阻断引用清空。
+                }
                 windowManager = null
             }
         }
@@ -1753,7 +1757,11 @@ class FloatingLive2dService : Service(), SelfCaptureShield {
         glSurfaceView.queueEvent { renderer?.releaseModel() }
         glSurfaceView.onPause()
         mainHandler.post {
-            try { windowManager?.removeView(glSurfaceView) } catch (_: Exception) {}
+            try {
+                windowManager?.removeView(glSurfaceView)
+            } catch (_: Exception) {
+                // 重建前视图可能已被系统移除；随后仍会创建新的悬浮窗视图。
+            }
             createFloatingWindow()
             layoutParams?.let {
                 it.x = oldX

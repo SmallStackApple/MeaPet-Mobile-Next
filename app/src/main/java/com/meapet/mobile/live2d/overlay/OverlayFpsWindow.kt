@@ -100,7 +100,11 @@ class OverlayFpsWindow(context: Context) {
                     userDragged = true
                     params.x = (event.rawX - grabOffsetX).toInt()
                     params.y = (event.rawY - grabOffsetY).toInt()
-                    try { windowManager.updateViewLayout(v, params) } catch (_: Exception) {}
+                    try {
+                        windowManager.updateViewLayout(v, params)
+                    } catch (_: Exception) {
+                        // 拖动时悬浮窗可能刚好被销毁；丢失这次布局更新不影响销毁结果。
+                    }
                     true
                 }
                 else -> false
@@ -139,7 +143,11 @@ class OverlayFpsWindow(context: Context) {
         anchor = null
         restoreAfterCapture = false
         if (isVisible) {
-            try { windowManager.removeViewImmediate(label) } catch (_: Exception) {}
+            try {
+                windowManager.removeViewImmediate(label)
+            } catch (_: Exception) {
+                // destroy 可能重复进入或窗口已被系统移除；以最终不可见为准。
+            }
         }
     }
 
@@ -149,7 +157,11 @@ class OverlayFpsWindow(context: Context) {
         restoreAfterCapture = isVisible
         detachedForCapture = true
         if (isVisible) {
-            try { windowManager.removeViewImmediate(label) } catch (_: Exception) {}
+            try {
+                windowManager.removeViewImmediate(label)
+            } catch (_: Exception) {
+                // 摘除前窗口可能已被系统移除；是否恢复由 restoreAfterCapture 统一决定。
+            }
         }
     }
 
@@ -179,7 +191,11 @@ class OverlayFpsWindow(context: Context) {
         params.x = if (sideRight) a.right + gap else a.left - w - gap
         params.x = params.x.coerceIn(0, (dm.widthPixels - w).coerceAtLeast(0))
         params.y = (a.centerY() - h / 2).coerceIn(0, (dm.heightPixels - h).coerceAtLeast(0))
-        try { windowManager.updateViewLayout(label, params) } catch (_: Exception) {}
+        try {
+            windowManager.updateViewLayout(label, params)
+        } catch (_: Exception) {
+            // 锚点变化与窗口移除存在竞态；窗口不存在时无需更新布局。
+        }
     }
 
     private fun dp(v: Number): Int = (v.toFloat() * density).roundToInt()
