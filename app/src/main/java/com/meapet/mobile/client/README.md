@@ -95,36 +95,6 @@ val requestBody = ApiRequest.chatCompletion(
 val responseJson = client.chatCompletion(requestBody)
 ```
 
-### 5. STT 语音转文字
-
-```kotlin
-val audioBytes = File("audio.mp3").readBytes()
-
-val parts = ApiRequest.transcriptionParts(
-    file = audioBytes,
-    filename = "audio.mp3",
-    model = "whisper-1",
-    language = "zh",
-    responseFormat = "json"
-)
-
-val responseJson = client.createTranscription(parts)
-```
-
-### 6. TTS 文字转语音
-
-```kotlin
-val requestBody = ApiRequest.speech(
-    model = "tts-1",
-    input = "你好，世界",
-    voice = "alloy",
-    responseFormat = "mp3"
-)
-
-val audioBytes = client.createSpeech(requestBody)
-// audioBytes 为原始音频二进制数据
-```
-
 ## 自定义 HTTP 引擎
 
 实现 [HttpClientEngine](HttpClientEngine.kt) 接口即可替换默认 Ktor 引擎：
