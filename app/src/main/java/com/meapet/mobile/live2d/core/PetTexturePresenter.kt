@@ -109,7 +109,7 @@ class PetTexturePresenter {
         if (winW <= 0 || winH <= 0 || quadW <= 0f || quadH <= 0f) return
         val sh = shader ?: Live2dSpriteShader().also { shader = it }
         GLES20.glUseProgram(sh.programId)
-        val sp = sprite ?: Live2dSprite(0f, 0f, 0f, 0f, 0, sh.programId).also { sprite = it }
+        val sp = sprite ?: Live2dSprite(0f, 0f, 0f, 0f, sh.programId).also { sprite = it }
         sp.resize(cx, cy, quadW, quadH)
         sp.setColor(1f, 1f, 1f, 1f)
         sp.setWindowSize(winW, winH)

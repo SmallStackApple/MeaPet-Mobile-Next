@@ -28,6 +28,7 @@ package com.meapet.mobile.client.test
 
 import com.meapet.mobile.client.HttpMethod
 import com.meapet.mobile.client.HttpResponse
+import com.meapet.mobile.client.MultipartPart
 import com.meapet.mobile.client.OpenAiCompatibleClient
 import com.meapet.mobile.client.RequestBody
 import com.meapet.mobile.client.exception.ApiException
@@ -223,10 +224,19 @@ class OpenAiCompatibleClientTest {
             engine = fakeEngine
         )
 
-        val parts = ApiRequest.transcriptionParts(
-            file = byteArrayOf(0x01, 0x02, 0x03),
-            filename = "audio.mp3",
-            model = "whisper-1"
+        val parts = listOf(
+            MultipartPart(
+                name = "file",
+                filename = "audio.mp3",
+                contentType = "audio/mpeg",
+                body = byteArrayOf(0x01, 0x02, 0x03),
+            ),
+            MultipartPart(
+                name = "model",
+                filename = null,
+                contentType = null,
+                body = "whisper-1".encodeToByteArray(),
+            ),
         )
         val result = client.createTranscription(parts)
         assertEquals("""{"text":"hello world"}""", result)
@@ -253,11 +263,7 @@ class OpenAiCompatibleClientTest {
             engine = fakeEngine
         )
 
-        val body = ApiRequest.speech(
-            model = "tts-1",
-            input = "Hello world",
-            voice = "alloy"
-        )
+        val body = """{"model":"tts-1","input":"Hello world","voice":"alloy"}"""
         val result = client.createSpeech(body)
         assertContentEquals(audioBytes, result)
     }

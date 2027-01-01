@@ -270,7 +270,7 @@ class WallpaperRenderer {
     private fun ensureSprite(w: Int, h: Int) {
         if (sprite != null) return
         val sh = shader ?: Live2dSpriteShader().also { shader = it }
-        sprite = Live2dSprite(w * 0.5f, h * 0.5f, w.toFloat(), h.toFloat(), 0, sh.programId)
+        sprite = Live2dSprite(w * 0.5f, h * 0.5f, w.toFloat(), h.toFloat(), sh.programId)
         blurShader ?: WallpaperBlurShader().also { blurShader = it }
     }
 

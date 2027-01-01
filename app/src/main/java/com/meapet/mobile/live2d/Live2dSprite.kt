@@ -37,7 +37,6 @@ class Live2dSprite(
     y: Float,
     width: Float,
     height: Float,
-    private val textureId: Int,
     programId: Int
 ) {
     private val rect = Rect().apply {

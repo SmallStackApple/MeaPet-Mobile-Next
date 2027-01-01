@@ -55,7 +55,7 @@ class MeaPetApplication : Application() {
 
     /**
      * 启动日志捕获用的作用域：与容器无关，保证容器初始化若失败仍能抓到崩溃前的 logcat。
-     * Application 与进程同生命周期，无需在 onTerminate 里取消。
+     * Application 与进程同生命周期，无需手动取消。
      */
     private val startupLogScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -120,11 +120,6 @@ class MeaPetApplication : Application() {
 
         // 5) 打印启动信息
         Log.i(TAG, "App initialized: config=${container.config}")
-    }
-
-    override fun onTerminate() {
-        Log.i(TAG, "MeaPetApplication onTerminate")
-        super.onTerminate()
     }
 
     companion object {

@@ -157,16 +157,6 @@ private val S_Terracotta = Color(0xFFA87A6A)
 private val S_Amber      = Color(0xFFB59A5A)
 private val S_Steel      = Color(0xFF6A7A8A)
 
-// ── 暴露出去的公开色值（供 Theme.kt 等使用） ──
-
-val Purple80 = S_Default.lighten(0.45f)
-val PurpleGrey80 = S_Default.desaturate(0.35f).lighten(0.45f)
-val Pink80 = S_Default.desaturate(0.6f).lighten(0.45f)
-
-val Purple40 = S_Default
-val PurpleGrey40 = S_Default.desaturate(0.35f)
-val Pink40 = S_Default.desaturate(0.6f)
-
 // ── 预设注册 ──────────────────────────
 
 /**

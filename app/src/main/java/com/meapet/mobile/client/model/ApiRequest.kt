@@ -26,7 +26,6 @@
 
 package com.meapet.mobile.client.model
 
-import com.meapet.mobile.client.MultipartPart
 import com.meapet.mobile.client.model.ProtocolAdapters
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -151,57 +150,4 @@ object ApiRequest {
         })
     }
 
-    /**
-     * 构建 `/audio/transcriptions` 所需的 multipart/form-data 部件列表。
-     *
-     * @param contentType 音频文件 MIME 类型，例如 `audio/mpeg`、`audio/wav`、`audio/mp4`
-     */
-    fun transcriptionParts(
-        file: ByteArray,
-        filename: String,
-        model: String,
-        language: String? = null,
-        prompt: String? = null,
-        responseFormat: String? = null,
-        temperature: Double? = null,
-        contentType: String = "audio/mpeg"
-    ): List<MultipartPart> = buildList {
-        add(
-            MultipartPart(
-                name = "file",
-                filename = filename,
-                contentType = contentType,
-                body = file
-            )
-        )
-        add(textPart("model", model))
-        language?.let { add(textPart("language", it)) }
-        prompt?.let { add(textPart("prompt", it)) }
-        responseFormat?.let { add(textPart("response_format", it)) }
-        temperature?.let { add(textPart("temperature", it.toString())) }
-    }
-
-    /**
-     * 构建 `/audio/speech` 请求体。
-     */
-    fun speech(
-        model: String,
-        input: String,
-        voice: String,
-        responseFormat: String? = null,
-        speed: Double? = null
-    ): String = buildJsonObject {
-        put("model", model)
-        put("input", input)
-        put("voice", voice)
-        responseFormat?.let { put("response_format", it) }
-        speed?.let { put("speed", it) }
-    }.let { json.encodeToString(it) }
-
-    private fun textPart(name: String, value: String): MultipartPart = MultipartPart(
-        name = name,
-        filename = null,
-        contentType = null,
-        body = value.encodeToByteArray()
-    )
 }

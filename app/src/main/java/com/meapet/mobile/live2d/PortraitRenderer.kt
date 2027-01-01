@@ -134,7 +134,7 @@ class PortraitRenderer {
         val sh = shader ?: Live2dSpriteShader().also { shader = it }
         // 必须显式绑定：Shader 只在创建时 useProgram 一次，之后 GL 当前程序可能是 Cubism 的
         GLES20.glUseProgram(sh.programId)
-        val sp = sprite ?: Live2dSprite(0f, 0f, 0f, 0f, 0, sh.programId).also { sprite = it }
+        val sp = sprite ?: Live2dSprite(0f, 0f, 0f, 0f, sh.programId).also { sprite = it }
 
         // 悬浮窗固定高路（overlayFixedHeightPx > 0，overlay-form-switch-and-png-path）：
         // 绝对高 + 中心钉表面中心，矩形可越窗、越出部分被 GL 裁（与 Live2D fixedScale 同语义）。
