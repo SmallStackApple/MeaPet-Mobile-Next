@@ -731,43 +731,51 @@ open class SettingsViewModel(application: Application) : AndroidViewModel(applic
 
     // ── 更新方法 ──────────────────────────────────────
 
-    /** 保存 API Key（失焦/离开页面时调用）；值有变化才落盘并重建客户端。 */
-    fun saveApiKey(key: String) {
+    /**
+     * 在 viewModelScope 内比较旧值与新值，只有实际变化时才执行保存。
+     *
+     * 旧值读取保留在协程内，避免调用线程提前拍快照；各调用方仍负责自己的
+     * 额外副作用（重建客户端、撤销快照或 effort 修正）。
+     */
+    private fun <T> saveIfChanged(
+        newValue: T,
+        currentValue: () -> T,
+        save: suspend () -> Unit,
+    ) {
         viewModelScope.launch {
-            if (key == settingsManager.getApiKey()) return@launch
-            settingsManager.writeCurrentSelection(settingsManager.currentSelection().copy(apiKey = key))
-            container.reloadClient()
+            if (currentValue() == newValue) return@launch
+            save()
         }
+    }
+
+    /** 保存 API Key（失焦/离开页面时调用）；值有变化才落盘并重建客户端。 */
+    fun saveApiKey(key: String) = saveIfChanged(key, { settingsManager.getApiKey() }) {
+        settingsManager.writeCurrentSelection(settingsManager.currentSelection().copy(apiKey = key))
+        container.reloadClient()
     }
 
     /** 保存 API URL（失焦/离开页面时调用）；值有变化才落盘并重建客户端。 */
-    fun saveApiUrl(url: String) {
-        viewModelScope.launch {
-            if (url == settingsManager.getApiUrl()) return@launch
-            settingsManager.writeCurrentSelection(settingsManager.currentSelection().copy(apiUrl = url))
-            container.reloadClient()
-        }
+    fun saveApiUrl(url: String) = saveIfChanged(url, { settingsManager.getApiUrl() }) {
+        settingsManager.writeCurrentSelection(settingsManager.currentSelection().copy(apiUrl = url))
+        container.reloadClient()
     }
 
     /** 保存模型名（失焦/离开页面时调用）；值有变化才落盘。 */
-    fun saveModel(model: String) {
-        viewModelScope.launch {
-            if (model == settingsManager.getModel()) return@launch
-            settingsManager.writeCurrentSelection(settingsManager.currentSelection().copy(model = model))
-        }
+    fun saveModel(model: String) = saveIfChanged(model, { settingsManager.getModel() }) {
+        settingsManager.writeCurrentSelection(settingsManager.currentSelection().copy(model = model))
     }
 
     /** 保存 System Prompt（失焦/离开页面时调用）；值有变化才落盘。出厂变体与缺席等值，不落盘。 */
-    fun saveSystemPrompt(prompt: String) {
-        viewModelScope.launch {
-            if (prompt == settingsManager.getSystemPrompt(container.aiLanguage)) return@launch
-            // 用户已经写出新值：旧的「恢复默认」快照不再代表当前状态，撤销会把它覆盖掉
-            discardPendingUndo()
-            if (com.meapet.mobile.i18n.PersonaTexts.isFactoryVariant(prompt)) {
-                settingsManager.removeSystemPrompt()
-            } else {
-                settingsManager.setSystemPrompt(prompt)
-            }
+    fun saveSystemPrompt(prompt: String) = saveIfChanged(
+        prompt,
+        { settingsManager.getSystemPrompt(container.aiLanguage) },
+    ) {
+        // 用户已经写出新值：旧的「恢复默认」快照不再代表当前状态，撤销会把它覆盖掉
+        discardPendingUndo()
+        if (com.meapet.mobile.i18n.PersonaTexts.isFactoryVariant(prompt)) {
+            settingsManager.removeSystemPrompt()
+        } else {
+            settingsManager.setSystemPrompt(prompt)
         }
     }
 
@@ -2449,19 +2457,16 @@ open class SettingsViewModel(application: Application) : AndroidViewModel(applic
     }
 
     /** 从拉取结果中选中一个模型，写回本地设置。 */
-    fun selectModel(model: String) {
-        viewModelScope.launch {
-            if (model == settingsManager.getModel()) return@launch
-            // DSH 对齐（reasoning-effort-dsh-align）：切模型时按新模型能力重算 effort——
-            // 旧模型选的 wire 值若不在新模型合法集合内就归 off，避免请求时撞 400。
-            val cur = settingsManager.currentSelection()
-            val store = containerProviderStore
-            val providerId = store.providerForModel(model)?.id
-            val effort = if (cur.effort.isEmpty() || providerId == null) cur.effort
-            else if (cur.effort in store.effortsFor(providerId, model).values) cur.effort
-            else ""
-            settingsManager.writeCurrentSelection(cur.copy(model = model, effort = effort))
-        }
+    fun selectModel(model: String) = saveIfChanged(model, { settingsManager.getModel() }) {
+        // DSH 对齐（reasoning-effort-dsh-align）：切模型时按新模型能力重算 effort——
+        // 旧模型选的 wire 值若不在新模型合法集合内就归 off，避免请求时撞 400。
+        val cur = settingsManager.currentSelection()
+        val store = containerProviderStore
+        val providerId = store.providerForModel(model)?.id
+        val effort = if (cur.effort.isEmpty() || providerId == null) cur.effort
+        else if (cur.effort in store.effortsFor(providerId, model).values) cur.effort
+        else ""
+        settingsManager.writeCurrentSelection(cur.copy(model = model, effort = effort))
     }
 
     /**

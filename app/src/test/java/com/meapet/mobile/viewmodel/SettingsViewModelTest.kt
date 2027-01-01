@@ -412,6 +412,26 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `相同模型不重复落盘`() = runTest(dispatcher.scheduler) {
+        val vm = newVm()
+
+        vm.saveModel("gpt-4o-mini")
+        dispatcher.scheduler.advanceUntilIdle()
+
+        verifyBlocking(settingsManager, never()) { writeCurrentSelection(any()) }
+    }
+
+    @Test
+    fun `不同模型写回当前选择`() = runTest(dispatcher.scheduler) {
+        val vm = newVm()
+
+        vm.saveModel("gpt-5")
+        dispatcher.scheduler.advanceUntilIdle()
+
+        verifyBlocking(settingsManager) { writeCurrentSelection(any()) }
+    }
+
+    @Test
     fun `空 API 地址拉取模型报错`() = runTest(dispatcher.scheduler) {
         val vm = newVm()
 
