@@ -73,7 +73,7 @@
 - [ ] **#11 + 新-3** 消息源统一 — 让 `ConversationManager` 暴露 `StateFlow<List<ChatMessage>>` 成为唯一真相源,ViewModel 只订阅;触摸气泡改为独立 `overlayBubbles` 在 UI 层拼接。删掉 `mergeWithHistory`(含时间戳过滤兜底)、`takeLast(5)` 兜底、`reloadHistory` 的 ON_RESUME hook。
 - [ ] **#14 并发原语统一(含 #1 lifeMap)** — `ConversationManager` 的 `synchronized(lock)` 改协程 `Mutex` + `suspend`(主线程确实会进这把锁:ChatViewModel 三条路径);lifeMap 随 #11 收敛为 actor / 单协程状态机(#1 目前仅线程约束注释,actor 化在此一并做)。
 - [ ] **#16** 客户端生命周期统一 — `SettingsViewModel.fetchModels` 里 `reloadClient()` 对本次拉取无作用(用的是临时 new 的实例);改成"落盘 → `reloadClient()` → 用容器 `apiClient` 拉取",删临时客户端。
-- [ ] **#9** 拆 ChatViewModel(~~553 行~~ 现 **1453 行**,2026-12-25 `wc -l`)与 SettingsViewModel(~~675 行~~ 现 **2525 行**),体量较归档时点已大幅膨胀(文件在 `viewmodel/` 包下,非 `chat/`/`settings/`)— 前者优先拆气泡寿命调度、更新检测、记忆 CRUD;后者按 Api/Tts/Appearance/Privacy 拆,或先把 `SettingsUiState` 按域拆成嵌套子状态。
+- [ ] **#9** 拆 ChatViewModel(~~553 行~~ 现 **1458 行**,2027-01-01 `wc -l`)与 SettingsViewModel(~~675 行~~ 现 **2538 行**),体量较归档时点已大幅膨胀(文件在 `viewmodel/` 包下,非 `chat/`/`settings/`)— 前者优先拆气泡寿命调度、更新检测、记忆 CRUD;后者按 Api/Tts/Appearance/Privacy 拆,或先把 `SettingsUiState` 按域拆成嵌套子状态。
 - [ ] **#8** 拆 Live2dDelegate(~~338 行~~ 现 **541 行**,2026-12-25 `wc -l`,文件 `live2d/Live2dDelegate.kt`/7 项职责)— 优先切出触摸交互与分区判定、分区语音与 TTS 互斥、壁纸与背景色参数;GL 生命周期 + 单例 + Activity 持有留原类。
 - [ ] **#10** companion var 布线改显式注入(AppContainer) — `ttsPlayingChecker`/`ttsStopper`/`TtsManager.onPlaybackStart` 三个全局可变回调改为一个 `VoiceMutex` 接口(或共享 `StateFlow<Boolean>`)由容器注入。
 - [x] ~~**#12** `Live2dModel` 别调 `Activity.finish()`(Live2dModel.kt:144, 219)~~ — **对象已不存在**:`Live2dModel.kt` 随 `102eafb7`(官方 Cubism SDK 全删、改自研 Ayagami 统一渲染后端)删除;2026-12-25 grep 核对 live2d 包内已无 `finish()` 调用。本项失效。
@@ -86,7 +86,7 @@
 **重复代码**
 
 - [ ] #20 `SettingsManager` 约 22 项设置 × 3 份样板(65 个重复成员)→ 泛型 `Setting<T>` + 委托生成 Flow/get/set
-- [ ] #21 `SettingsViewModel` 5 处「读旧值-比较-写」(`saveApiKey`/`saveApiUrl`/`saveModel`/`saveSystemPrompt`/`selectModel`)→ 抽 `saveIfChanged`
+- [x] ~~#21 `SettingsViewModel` 5 处「读旧值-比较-写」(`saveApiKey`/`saveApiUrl`/`saveModel`/`saveSystemPrompt`/`selectModel`)→ 抽 `saveIfChanged`~~ — 已抽私有 `saveIfChanged`(2027-01-01):协程内读取旧值,仅值变化时执行保存;各路径仍保留重建客户端、撤销快照或 effort 修正等副作用。`saveApiKey` 与 `saveModel` 的同值不写、变值写回测试通过。
 - [ ] #25 抽公共基类:`dp()`/`Int.withAlpha()` 四处逐字重复(悬浮窗四个窗口);着色器 `compileShader`/`checkShaderCompiled`/`checkProgramLinked` 共 30 行逐字重复(`Live2dSpriteShader` ≡ `WallpaperBlurShader`)。**`place()` 仅 3 处且彼此有差异,别硬抽**
 - [ ] #26 抽 `MeaPetDialogCard`:`AutoUpdateOptInDialog`/`ChatScreen` 卡片五个数值逐字一致
 - [ ] #45 抽 `BubbleContainer`:**只对 `UserBubble` 与 `AssistantBubble` 有效**,`SystemBanner` 结构不同别硬合
@@ -94,16 +94,16 @@
 **可读性 / 命名**
 
 - [ ] #22 魔法数字提常量(原 8 处;「SystemBubblePolicy 排位阈值 3」已在批次 1 提为 `KEEP_FULL_LIFE_POSITIONS`,余 7 处):`ChatViewModel` 的 `takeLast(5)`、`KtorHttpClientEngine` 的 `300_000`/`30_000`(顺便做成可配)、`SettingsViewModel` 的 `8`/`4`、`MainActivity` 的 `0x14`/`0xF7`/`0xFFF7F7F7`、`Live2dDelegate` 的 `30f`/`400L`/`±0.45f`/`-0.44f`/`0.66f`、`LogExporter` 的 `dropLast(5)`、`ChatScreen` 的 `100.dp`/`88.dp`
-- [ ] #17 / #47 `Pair` 换命名 data class:`ChatService.sendMessage` → `ChatExchange(user, assistant)`(注意:现为两个重载 + 失败回滚,返回仍是 Pair);`SystemBubblePolicy` → `NextLife(lifeMs, reduceCount)`(`SymbolTable` 已随 1.8.0 删除,无需处理)
+- [ ] #17 / #47 `Pair` 换命名 data class:`ChatService.sendMessage` → `ChatExchange(user, assistant)` 已完成(2027-01-01;发送/重试/排队链路统一为 `Result<ChatExchange>`,仍保留失败回滚);剩余 `SystemBubblePolicy.computeNextDeadline` → `NextLife(lifeMs, reduceCount)`(`SymbolTable` 已随 1.8.0 删除,无需处理)
 - [ ] #48 / #35 拆超长方法:`ChatService.sendMessage`(现两个重载 + 回滚逻辑,只更长)拆 `buildRequest`/`parseReply`/`schedulePostProcess`;`MainActivity.onCreate`(约 220 行)拆 `setupFirstFrameTheme`/`setupGlSurface`/`setupComposeContent`/`setupTouchForwarding`
 
 **规范 / i18n**
 
 - [ ] #23 文案抽 `strings.xml`(实测中文 387 处、`stringResource` 0 次)— 先抽高频页 `ChatScreen`/`ClickPoetrySettings`;`SettingsKeys` 里写死的 SystemPrompt(745 字)移 `assets/` 或 `res/raw/`
-- [ ] #27 空 catch 补注释(全树 18 处无注释)— `ErrorHandling.kt` 明文要求"必须有一行注释说明为何可安全忽略"
+- [x] ~~#27 空 catch 补注释(全树 18 处无注释)~~ — 2027-01-01 全仓核对为 **36 处**:25 处幂等清理/资源关闭竞态补忽略原因,11 处非预期异常补日志;协程取消继续抛出,没有统一改成日志吞掉。
 - [ ] #29 `EXCHANGE_COUNT` 另立仓储(它是唯一没有 Flow 的键)
 - [x] ~~#30 + 新-2 `isStreaming` 处置~~ — **前提已过期(2026-12-25 核对)**:流式已做出来——`ChatService` 主链路两处 `stream = true`(`chat/ChatService.kt:1177`、`:1241`,配 `streamingPreview` 预览流;仅摘要请求 `:1556` 仍 `stream = false`),`ChatScreen.kt:1415` 的预览气泡已置 `isStreaming = true`,`MarkdownText` 的 `closeUnclosedFences` 参数随之生效。本项不再是「死 UI 分支」;若仍有未收尾的展示口径(如最终回复完成后的收尾样式),另行立项。
-- [ ] #28 清死代码:`Live2dSprite` `textureId` 构造参数(被同名形参遮蔽)、`Live2dView.setClearColor()`、`Type.kt` 注释掉的 16 行、`ApiRequest` 三个仅测试调用的方法、`MeaPetApplication.onTerminate()`、`Color.kt` 6 个零引用常量
+- [x] ~~#28 清死代码:`Live2dSprite` `textureId` 构造参数(被同名形参遮蔽)、`Live2dView.setClearColor()`、`Type.kt` 注释掉的 16 行、`ApiRequest` 三个仅测试调用的方法、`MeaPetApplication.onTerminate()`、`Color.kt` 6 个零引用常量~~ — 2027-01-01 引用核对后完成:删除 `Live2dSprite` 未使用的 `textureId` 构造参数及三处调用、`MeaPetApplication.onTerminate()`、`Color.kt` 6 个零引用色值;`ApiRequest` 现存仅 `transcriptionParts`/`speech` 两个仅测试调用方法(原第三项已不存在),已删除并让客户端测试直接构造请求体;`Live2dView.setClearColor()` 与 `Type.kt` 注释块早已不存在,两项失效。
 
 **工程**
 
