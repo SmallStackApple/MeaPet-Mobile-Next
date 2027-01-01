@@ -2384,6 +2384,28 @@ open class SettingsViewModel(application: Application) : AndroidViewModel(applic
     }
 
     /**
+     * 用临时客户端请求 `{base}/models` 并解析结果。
+     *
+     * 统一保证 IO 调度、客户端关闭与协程取消继续抛出；解析和错误展示由调用方决定。
+     */
+    private suspend fun <T> requestModelList(
+        apiKey: String,
+        apiUrl: String,
+        parse: (String) -> T,
+    ): Result<T> = withContext(Dispatchers.IO) {
+        val client = OpenAiCompatibleClient(apiKey = apiKey, baseUrl = apiUrl, text = ::text)
+        try {
+            Result.success(parse(client.listModels()))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        } finally {
+            client.close()
+        }
+    }
+
+    /**
      * 用当前表单里的 Key / URL 拉取模型列表。
      *
      * 会先把 Key、URL 落盘并重建客户端（与后续聊天共用同一配置），
@@ -2406,18 +2428,7 @@ open class SettingsViewModel(application: Application) : AndroidViewModel(applic
             }
             container.reloadClient()
 
-            val result = withContext(Dispatchers.IO) {
-                val client = OpenAiCompatibleClient(apiKey = apiKey, baseUrl = apiUrl, text = ::text)
-                try {
-                    Result.success(ApiResponse.modelIds(client.listModels()))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Result.failure(e)
-                } finally {
-                    client.close()
-                }
-            }
+            val result = requestModelList(apiKey, apiUrl, ApiResponse::modelIds)
 
             result.fold(
                 onSuccess = { ids ->
@@ -2499,18 +2510,7 @@ open class SettingsViewModel(application: Application) : AndroidViewModel(applic
             return
         }
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                val client = OpenAiCompatibleClient(apiKey = apiKey, baseUrl = apiUrl, text = ::text)
-                try {
-                    Result.success(ApiResponse.discoveredModels(client.listModels()))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Result.failure(e)
-                } finally {
-                    client.close()
-                }
-            }
+            val result = requestModelList(apiKey, apiUrl, ApiResponse::discoveredModels)
             result.fold(
                 onSuccess = { ids -> if (ids.isEmpty()) onError(text(R.string.settings_models_empty)) else onResult(ids) },
                 onFailure = { e ->
