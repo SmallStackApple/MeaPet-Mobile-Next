@@ -149,5 +149,4 @@ object ApiRequest {
             detail?.let { put("detail", it) }
         })
     }
-
 }

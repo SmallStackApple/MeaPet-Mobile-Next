@@ -172,7 +172,7 @@ class OverlayLockAskWindow(
             try {
                 windowManager.addView(scrimView, scrimParams)
             } catch (_: Exception) {
-                // 服务收尾时窗口可能已拒绝挂载；卡片是否显示由下一步 addView 决定。
+                // 窗口可能已被系统移除或拒绝挂载；卡片是否显示由下一步 addView 决定。
             }
         }
         if (!isVisible) {

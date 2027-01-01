@@ -103,7 +103,7 @@
 - [x] ~~#27 空 catch 补注释(全树 18 处无注释)~~ — 2027-01-01 全仓核对为 **36 处**:25 处幂等清理/资源关闭竞态补忽略原因,11 处非预期异常补日志;协程取消继续抛出,没有统一改成日志吞掉。
 - [ ] #29 `EXCHANGE_COUNT` 另立仓储(它是唯一没有 Flow 的键)
 - [x] ~~#30 + 新-2 `isStreaming` 处置~~ — **前提已过期(2026-12-25 核对)**:流式已做出来——`ChatService` 主链路两处 `stream = true`(`chat/ChatService.kt:1177`、`:1241`,配 `streamingPreview` 预览流;仅摘要请求 `:1556` 仍 `stream = false`),`ChatScreen.kt:1415` 的预览气泡已置 `isStreaming = true`,`MarkdownText` 的 `closeUnclosedFences` 参数随之生效。本项不再是「死 UI 分支」;若仍有未收尾的展示口径(如最终回复完成后的收尾样式),另行立项。
-- [x] ~~#28 清死代码:`Live2dSprite` `textureId` 构造参数(被同名形参遮蔽)、`Live2dView.setClearColor()`、`Type.kt` 注释掉的 16 行、`ApiRequest` 三个仅测试调用的方法、`MeaPetApplication.onTerminate()`、`Color.kt` 6 个零引用常量~~ — 2027-01-01 引用核对后完成:删除 `Live2dSprite` 未使用的 `textureId` 构造参数及三处调用、`MeaPetApplication.onTerminate()`、`Color.kt` 6 个零引用色值;`ApiRequest` 现存仅 `transcriptionParts`/`speech` 两个仅测试调用方法(原第三项已不存在),已删除并让客户端测试直接构造请求体;`Live2dView.setClearColor()` 与 `Type.kt` 注释块早已不存在,两项失效。
+- [x] ~~#28 清死代码:`Live2dSprite` `textureId` 构造参数(被同名形参遮蔽)、`Live2dView.setClearColor()`、`Type.kt` 注释掉的 16 行、`ApiRequest` 三个仅测试调用的方法、`MeaPetApplication.onTerminate()`、`Color.kt` 6 个零引用常量~~ — 2027-01-01 引用核对后完成:删除 `Live2dSprite` 未使用的 `textureId` 构造参数及三处调用、`MeaPetApplication.onTerminate()`、`Color.kt` 6 个零引用色值;`ApiRequest` 仅测试调用的 `transcriptionParts`/`speech` 两个方法及其对应的客户端 `createTranscription`/`createSpeech` 已删除（连同测试与 README 示例），客户端测试改为直接构造请求体；`Live2dView.setClearColor()` 与 `Type.kt` 注释块早已不存在,两项失效。
 
 **工程**
 

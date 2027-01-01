@@ -199,7 +199,7 @@ class OverlayAlphaWindow(
             try {
                 windowManager.addView(rootView, params)
             } catch (_: Exception) {
-                // 服务收尾时窗口令牌已失效；透明度窗随服务销毁，这里不做补偿。
+                // 服务收尾时窗口可能已被系统移除或拒绝挂载；透明度窗随服务销毁，失败时忽略。
             }
         }
         place()

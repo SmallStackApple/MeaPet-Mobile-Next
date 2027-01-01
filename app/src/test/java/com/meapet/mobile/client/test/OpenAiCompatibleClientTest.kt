@@ -28,7 +28,6 @@ package com.meapet.mobile.client.test
 
 import com.meapet.mobile.client.HttpMethod
 import com.meapet.mobile.client.HttpResponse
-import com.meapet.mobile.client.MultipartPart
 import com.meapet.mobile.client.OpenAiCompatibleClient
 import com.meapet.mobile.client.RequestBody
 import com.meapet.mobile.client.exception.ApiException
@@ -40,7 +39,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -202,70 +200,6 @@ class OpenAiCompatibleClientTest {
             )
         )
         client.chatCompletion(body)
-    }
-
-    @Test
-    fun transcriptionReturnsRawJson() = runTest {
-        val fakeEngine = FakeHttpClientEngine { request ->
-            assertEquals(HttpMethod.POST, request.method)
-            assertEquals("https://api.openai.com/v1/audio/transcriptions", request.url)
-            assertTrue(request.body is RequestBody.Multipart)
-            HttpResponse(
-                statusCode = 200,
-                body = """{"text":"hello world"}""".encodeToByteArray(),
-                contentType = "application/json"
-            )
-        }
-
-        val client = OpenAiCompatibleClient(
-            apiKey = "sk-test",
-            baseUrl = "https://api.openai.com/v1",
-            text = stubText,
-            engine = fakeEngine
-        )
-
-        val parts = listOf(
-            MultipartPart(
-                name = "file",
-                filename = "audio.mp3",
-                contentType = "audio/mpeg",
-                body = byteArrayOf(0x01, 0x02, 0x03),
-            ),
-            MultipartPart(
-                name = "model",
-                filename = null,
-                contentType = null,
-                body = "whisper-1".encodeToByteArray(),
-            ),
-        )
-        val result = client.createTranscription(parts)
-        assertEquals("""{"text":"hello world"}""", result)
-    }
-
-    @Test
-    fun speechReturnsByteArrayWithContentType() = runTest {
-        val audioBytes = byteArrayOf(0x10, 0x20, 0x30)
-        val fakeEngine = FakeHttpClientEngine { request ->
-            assertEquals(HttpMethod.POST, request.method)
-            assertEquals("https://api.openai.com/v1/audio/speech", request.url)
-            assertTrue(request.body is RequestBody.Json)
-            HttpResponse(
-                statusCode = 200,
-                body = audioBytes,
-                contentType = "audio/mpeg"
-            )
-        }
-
-        val client = OpenAiCompatibleClient(
-            apiKey = "sk-test",
-            baseUrl = "https://api.openai.com/v1",
-            text = stubText,
-            engine = fakeEngine
-        )
-
-        val body = """{"model":"tts-1","input":"Hello world","voice":"alloy"}"""
-        val result = client.createSpeech(body)
-        assertContentEquals(audioBytes, result)
     }
 
     @Test

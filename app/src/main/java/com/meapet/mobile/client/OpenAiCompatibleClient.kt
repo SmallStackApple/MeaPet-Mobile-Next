@@ -132,28 +132,6 @@ class OpenAiCompatibleClient(
         return engine.stream(request, onEvent)
     }
 
-    /** `POST .../audio/transcriptions` */
-    suspend fun createTranscription(parts: List<MultipartPart>): String {
-        val request = HttpRequest(
-            method = HttpMethod.POST,
-            url = apiUrl("audio/transcriptions"),
-            headers = authHeaders(),
-            body = RequestBody.Multipart(parts)
-        )
-        return executeExpectText(request)
-    }
-
-    /** `POST .../audio/speech` */
-    suspend fun createSpeech(requestBody: String): ByteArray {
-        val request = HttpRequest(
-            method = HttpMethod.POST,
-            url = apiUrl("audio/speech"),
-            headers = authHeaders(),
-            body = RequestBody.Json(requestBody)
-        )
-        return executeExpectOk(request).body
-    }
-
     /**
      * 在 API 根之后补齐请求路径。
      *
