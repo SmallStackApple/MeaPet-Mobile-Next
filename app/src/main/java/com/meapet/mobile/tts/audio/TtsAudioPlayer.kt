@@ -236,7 +236,11 @@ class TtsAudioPlayer {
                 Log.w(TAG, "stopInternal: 写线程未在 ${JOIN_TIMEOUT_MS}ms 内退出，释放 track 供下次重建")
                 synchronized(trackLock) {
                     track?.let {
-                        try { it.stop(); it.release() } catch (_: Exception) {}
+                        try {
+                            it.stop(); it.release()
+                        } catch (e: Exception) {
+                            Log.w(TAG, "释放残留 AudioTrack 失败", e)
+                        }
                     }
                     track = null
                 }
@@ -465,7 +469,11 @@ class TtsAudioPlayer {
         synchronized(trackLock) {
             // 上一段残留（正常路径 stopInternal 已清空；这里兜底再放一次）
             track?.let {
-                try { it.stop(); it.release() } catch (_: Exception) {}
+                try {
+                    it.stop(); it.release()
+                } catch (e: Exception) {
+                    Log.w(TAG, "释放残留 AudioTrack 失败", e)
+                }
             }
             val newTrack = AudioTrack.Builder()
                 .setAudioAttributes(

@@ -116,7 +116,12 @@ class PpOcrEngine(
         return try {
             env.createSession(path, opts)
         } finally {
-            try { opts.close() } catch (_: Exception) {}
+            try {
+                opts.close()
+            } catch (e: Exception) {
+                // 关闭失败不应覆盖 createSession 的结果，但需要留下原生日志。
+                Log.w(TAG, "关闭 OCR SessionOptions 失败", e)
+            }
         }
     }
 

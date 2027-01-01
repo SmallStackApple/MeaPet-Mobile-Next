@@ -1067,7 +1067,11 @@ class FloatingLive2dService : Service(), SelfCaptureShield {
         // MainActivity 已销毁且把共享单例的收尾托付给了本服务
         if (Live2dRenderState.pendingSharedDispose.value) {
             Live2dRenderState.setPendingSharedDispose(false)
-            try { Live2dDelegate.getInstance().onDestroy() } catch (_: Exception) {}
+            try {
+                Live2dDelegate.getInstance().onDestroy()
+            } catch (e: Exception) {
+                Log.w(TAG, "销毁共享 Live2D 资源失败", e)
+            }
         }
         super.onDestroy()
     }

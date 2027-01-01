@@ -200,7 +200,11 @@ class ScreenRecognitionService : AccessibilityService() {
             Log.w(TAG, "HardwareBuffer→位图转换失败：${e.javaClass.simpleName}: ${e.message}")
             null
         } finally {
-            try { hb.close() } catch (_: Exception) {}
+            try {
+                hb.close()
+            } catch (e: Exception) {
+                Log.w(TAG, "关闭 HardwareBuffer 失败", e)
+            }
         }
     }
 

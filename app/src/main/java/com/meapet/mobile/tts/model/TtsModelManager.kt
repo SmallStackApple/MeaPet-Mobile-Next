@@ -208,7 +208,12 @@ class TtsModelManager(private val context: Context) {
             }
         } finally {
             // tryLock 成功才走到这里；unlock 需持有锁（协程 Mutex 不绑定线程）
-            try { downloadLock.unlock() } catch (_: IllegalStateException) {}
+            try {
+                downloadLock.unlock()
+            } catch (e: IllegalStateException) {
+                // 不覆盖下载结果，但锁状态异常会导致后续请求被拒绝，需要留痕。
+                Log.w(TAG, "释放模型下载锁失败", e)
+            }
         }
     }
 

@@ -111,7 +111,11 @@ class VoicePlayer(
 
     fun stop() {
         synchronized(lock) {
-            try { player?.release() } catch (_: Exception) {}
+            try {
+                player?.release()
+            } catch (e: Exception) {
+                Log.w(TAG, "释放语音播放器失败", e)
+            }
             player = null
         }
     }

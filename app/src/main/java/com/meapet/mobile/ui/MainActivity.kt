@@ -272,7 +272,10 @@ class MainActivity : ComponentActivity() {
             initialWallpaperBlur = container.settingsManager.getWallpaperBlur()
             d.wallpaperPath = initialWallpaperPath.ifBlank { null }
             d.wallpaperBlur = initialWallpaperBlur.toFloat()
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            // 首帧读不到时仍由壁纸 Flow 回填，但异常本身需要留痕。
+            Log.w(TAG, "读取首帧壁纸状态失败，等待 Flow 回填", e)
+        }
 
         // 主界面单击取诗：与悬浮窗同一道门控（开关 + 概率），命中即异步取诗走 tap 消息通路
         container.wireMainScreenClickPoetry()
@@ -731,10 +734,14 @@ class MainActivity : ComponentActivity() {
                                     MotionEvent.ACTION_UP -> Live2dDelegate.getInstance().onTouchEnd(x, y)
                                     MotionEvent.ACTION_MOVE -> Live2dDelegate.getInstance().onTouchMoved(x, y)
                                 }
-                            } catch (_: Exception) {}
+                            } catch (e: Exception) {
+                                Log.w(TAG, "处理 GL 触摸事件失败", e)
+                            }
                         }
                     }
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    Log.w(TAG, "转发触摸事件失败", e)
+                }
                 return super.dispatchTouchEvent(event)
             }
         }.apply {
@@ -1060,7 +1067,11 @@ class MainActivity : ComponentActivity() {
         // 不会与这条仍在跑的 GL 线程并发。Activity 侧要到 onResume 才会恢复渲染，
         // 而 moveTaskToBack 之后不会发生 onResume。
         if (::glSurfaceView.isInitialized) {
-            try { glSurfaceView.onPause() } catch (_: Exception) {}
+            try {
+                glSurfaceView.onPause()
+            } catch (e: Exception) {
+                Log.w(TAG, "切后台前暂停 GLSurfaceView 失败", e)
+            }
         }
         Live2dRenderState.setOverlayActive(true)
         FloatingLive2dService.start(this)
