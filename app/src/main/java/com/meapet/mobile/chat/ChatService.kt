@@ -459,7 +459,7 @@ class ChatService(
         val input: TurnInput,
         val userMessage: ChatMessage,
         val attachments: List<AttachmentRef> = emptyList(),
-        val deferred: CompletableDeferred<Result<Pair<ChatMessage, ChatMessage>>>,
+        val deferred: CompletableDeferred<Result<ChatExchange>>,
         val retry: Boolean = false,
         val unstoredInput: List<ChatMessage>? = null,
     )
@@ -650,7 +650,7 @@ class ChatService(
             agentEvents.emit(com.meapet.mobile.chat.pipeline.AgentEvent(
                 com.meapet.mobile.chat.pipeline.AgentEventKind.TURN_STARTED, input.messageId,
             ))
-            val turnResult = CompletableDeferred<Result<Pair<ChatMessage, ChatMessage>>>()
+            val turnResult = CompletableDeferred<Result<ChatExchange>>()
             val retryContext = retry ?: kotlin.coroutines.EmptyCoroutineContext
             val job = dispatcherScope.launch(Dispatchers.IO + TurnContext() + retryContext) {
                 try {
@@ -767,9 +767,9 @@ class ChatService(
      * 发送消息并获取 AI 回复。
      *
      * @param content 用户消息文本
-     * @return 包含用户消息与 AI 回复的 Pair
+     * @return 包含用户消息与 AI 回复的 [ChatExchange]
      */
-    suspend fun sendMessage(content: String): Result<Pair<ChatMessage, ChatMessage>> =
+    suspend fun sendMessage(content: String): Result<ChatExchange> =
         sendMessage(ChatMessage(role = ChatRole.user, content = content))
 
     /**
@@ -785,13 +785,13 @@ class ChatService(
      *   仅此条 user 消息按多模态发出（`image_url` + 文本），其余消息照旧纯文本。
      * @param attachments 用户主动附件（attachment-input）：每个 ref 生成一条**独立附件消息**
      *   （DSH 解耦）进历史、共用本轮 turnId；发请求时按 turnId 投影合并进本轮 user 消息。
-     * @return 包含用户消息与 AI 回复的 Pair
+     * @return 包含用户消息与 AI 回复的 [ChatExchange]
      */
     suspend fun sendMessage(
         userMessage: ChatMessage,
         imageDataUrl: String? = null,
         attachments: List<AttachmentRef> = emptyList(),
-    ): Result<Pair<ChatMessage, ChatMessage>> = enqueueMessage(userMessage, imageDataUrl, attachments)
+    ): Result<ChatExchange> = enqueueMessage(userMessage, imageDataUrl, attachments)
 
     private suspend fun enqueueMessage(
         userMessage: ChatMessage,
@@ -799,9 +799,9 @@ class ChatService(
         attachments: List<AttachmentRef> = emptyList(),
         retry: Boolean = false,
         unstoredInput: List<ChatMessage>? = null,
-    ): Result<Pair<ChatMessage, ChatMessage>> {
+    ): Result<ChatExchange> {
         // inbox 排队（DSH）：入队即返回等待回执；dispatcher 按 FIFO 认领，不再取消在途。
-        val deferred = CompletableDeferred<Result<Pair<ChatMessage, ChatMessage>>>()
+        val deferred = CompletableDeferred<Result<ChatExchange>>()
         turnInbox.enqueue(
             QueuedTurn(
                 input = TurnInput(
@@ -827,7 +827,7 @@ class ChatService(
         userMessage: ChatMessage,
         imageDataUrl: String? = null,
         attachments: List<AttachmentRef> = emptyList(),
-    ): Result<Pair<ChatMessage, ChatMessage>> = withContext(Dispatchers.IO + TurnContext()) {
+    ): Result<ChatExchange> = withContext(Dispatchers.IO + TurnContext()) {
         val content = userMessage.content
         val retry = coroutineContext[RetryExecution]
         fun markUnsent() {
@@ -1313,7 +1313,7 @@ class ChatService(
 
                 if (imageDataUrl != null) visionFailure.recordCloudSuccess()
                 Log.d(TAG, "Response received (${assistantMessage.content.length} chars)")
-                Result.success(userMessage to assistantMessage)
+                Result.success(ChatExchange(user = userMessage, assistant = assistantMessage))
 
             } catch (e: CancellationException) {
                 // 取消收尾分流（cancel-interrupted-transcript）：
@@ -1405,14 +1405,14 @@ class ChatService(
         if (isBlank()) note else this + "\n\n" + note
 
     /** 重发显式选中的轮；不凭位置猜旧记录的归属，也不先删除历史（source-audit-fixes / MP-S01）。 */
-    suspend fun retryMessage(userMessage: ChatMessage): Result<Pair<ChatMessage, ChatMessage>> =
+    suspend fun retryMessage(userMessage: ChatMessage): Result<ChatExchange> =
         enqueueMessage(userMessage, retry = true)
 
     /** 仅限本次进程明确因配置预检未入史的乐观输入，不作已删除记录的兜底。 */
     internal suspend fun retryUnstoredMessage(
         target: ChatMessage,
         input: List<ChatMessage>,
-    ): Result<Pair<ChatMessage, ChatMessage>> = enqueueMessage(target, retry = true, unstoredInput = input)
+    ): Result<ChatExchange> = enqueueMessage(target, retry = true, unstoredInput = input)
 
     private fun retryTargetUnavailable() = RetryTargetUnavailableException(
         errorText(R.string.chat_retry_target_unavailable, emptyArray()),

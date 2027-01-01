@@ -150,7 +150,7 @@ class ChatServiceFailureRollbackTest {
         val result = svc.retryMessage(failed)
 
         assertTrue("重试应成功", result.isSuccess)
-        assertEquals("重试返回的应是原消息", failed.id, result.getOrNull()?.first?.id)
+        assertEquals("重试返回的应是原消息", failed.id, result.getOrNull()?.user?.id)
         val retryBody = (engine.requests.last().body as RequestBody.Json).content
         assertTrue("请求体应包含被重试的消息: $retryBody", retryBody.contains("新消息"))
         assertEquals(

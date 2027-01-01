@@ -41,6 +41,7 @@ import androidx.media3.extractor.DefaultExtractorInput
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.Extractor
 import com.meapet.mobile.app.MeaPetApplication
+import com.meapet.mobile.chat.ChatExchange
 import com.meapet.mobile.chat.ChatMessage
 import java.io.File
 import java.text.SimpleDateFormat
@@ -297,7 +298,7 @@ private class ProbeSession(
             repeat(chatRepeats) { i ->
                 val t0 = System.currentTimeMillis()
                 // sendMessage 自己返回 Result；外层 try 只兜它可能抛的异常 ⇒ 读数单层
-                val r: Result<Pair<ChatMessage, ChatMessage>> = try {
+                val r: Result<ChatExchange> = try {
                     container.chatService.sendMessage(Media3ProbeActivity.PROBE_CHAT_TEXT)
                 } catch (e: Exception) {
                     Result.failure(e)
@@ -305,7 +306,7 @@ private class ProbeSession(
                 val pair = r.getOrNull()
                 chatElapsed.add(System.currentTimeMillis() - t0)
                 if (pair != null) chatDoneCount++ else chatFailCount++
-                val ids: Set<String> = pair?.let { setOf(it.first.id, it.second.id) } ?: emptySet()
+                val ids: Set<String> = pair?.let { setOf(it.user.id, it.assistant.id) } ?: emptySet()
                 chatRecalled += if (ids.isEmpty()) 0 else runCatching { container.chatService.recall(ids) }.getOrDefault(0)
                 log.line("chat round=${i + 1} result=${if (pair != null) "success" else "failure:${r.exceptionOrNull()?.javaClass?.simpleName}"}")
             }

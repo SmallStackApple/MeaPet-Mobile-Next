@@ -27,6 +27,7 @@
 
 package com.meapet.mobile.viewmodel
 
+import com.meapet.mobile.chat.ChatExchange
 import com.meapet.mobile.chat.ChatMessage
 import com.meapet.mobile.chat.ChatRole
 import com.meapet.mobile.chat.ChatService
@@ -227,7 +228,7 @@ class ChatViewModelTest {
     fun `发送消息会调用 ChatService`() = runTest(dispatcher.scheduler) {
         // ViewModel 传入自己的乐观消息（同 id 入史），因此 stub/verify 的是 ChatMessage 重载
         wheneverBlocking { chatService.sendMessage(any<ChatMessage>(), anyOrNull(), anyOrNull()) }
-            .thenReturn(Result.success(ChatMessage(ChatRole.user, "hi") to reply(ChatMessage(ChatRole.user, "hi"))))
+            .thenReturn(Result.success(ChatExchange(ChatMessage(ChatRole.user, "hi"), reply(ChatMessage(ChatRole.user, "hi")))))
 
         val vm = ChatViewModel(application)
         vm.onEvent(ChatEvent.SendMessage("hi"))
@@ -309,7 +310,7 @@ class ChatViewModelTest {
         val user = ChatMessage(role = ChatRole.user, content = "hi")
         whenever(chatService.getHistory()).thenReturn(listOf(user))
         wheneverBlocking { chatService.retryMessage(any<ChatMessage>()) }
-            .thenReturn(Result.success(user to reply(user)))
+            .thenReturn(Result.success(ChatExchange(user, reply(user))))
 
         val vm = ChatViewModel(application)
         vm.advance()
@@ -346,7 +347,7 @@ class ChatViewModelTest {
         assertEquals("新消息", newUser.content)
 
         wheneverBlocking { chatService.retryMessage(any<ChatMessage>()) }
-            .thenReturn(Result.success(newUser to ChatMessage(ChatRole.assistant, "新回复")))
+            .thenReturn(Result.success(ChatExchange(newUser, ChatMessage(ChatRole.assistant, "新回复"))))
         vm.onEvent(ChatEvent.RetryLastMessage)
         vm.advance()
 
@@ -518,7 +519,7 @@ class ChatViewModelTest {
         val failed = ChatMessage(role = ChatRole.user, content = "没送达的一句", failed = true)
         whenever(chatService.getHistory()).thenReturn(listOf(ok, okReply, failed))
         wheneverBlocking { chatService.retryMessage(any<ChatMessage>()) }
-            .thenReturn(Result.success(failed to okReply))
+            .thenReturn(Result.success(ChatExchange(failed, okReply)))
 
         val vm = ChatViewModel(application)
         vm.advance()
@@ -565,7 +566,10 @@ class ChatViewModelTest {
         wheneverBlocking { chatService.sendMessage(any<ChatMessage>(), anyOrNull(), anyOrNull()) }
             .thenReturn(
                 Result.success(
-                    ChatMessage(ChatRole.user, "帮我 compact 一下") to reply(ChatMessage(ChatRole.user, "帮我 compact 一下"))
+                    ChatExchange(
+                        ChatMessage(ChatRole.user, "帮我 compact 一下"),
+                        reply(ChatMessage(ChatRole.user, "帮我 compact 一下")),
+                    )
                 )
             )
 

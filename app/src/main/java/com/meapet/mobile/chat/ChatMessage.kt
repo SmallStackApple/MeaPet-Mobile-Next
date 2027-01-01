@@ -124,3 +124,13 @@ data class ChatMessage(
     /** 是否在聊天列表里可见（tool 与 system 不展示）。 */
     val isVisibleInUi: Boolean get() = role != ChatRole.tool && role != ChatRole.system
 }
+
+/**
+ * 一次成功对话交换：本轮用户消息与对应的助手回复。
+ *
+ * 只作为 [ChatService] 的返回值，不参与持久化；失败回滚仍由 [Result] 表达。
+ */
+data class ChatExchange(
+    val user: ChatMessage,
+    val assistant: ChatMessage,
+)

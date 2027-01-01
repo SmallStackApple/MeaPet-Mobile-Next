@@ -34,6 +34,7 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.meapet.mobile.R
+import com.meapet.mobile.chat.ChatExchange
 import com.meapet.mobile.chat.ChatMessage
 import com.meapet.mobile.chat.ChatRole
 import com.meapet.mobile.chat.ChatService
@@ -868,7 +869,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                         if (outcome.fellBackLocal) {
                             _state.update { it.copy(notice = text(R.string.chat_screen_vision_fallback)) }
                         }
-                        Result.success(outcome.userMessage to outcome.assistant)
+                        Result.success(ChatExchange(user = outcome.userMessage, assistant = outcome.assistant))
                     }
                     // 没读成（黑名单/熄屏/自窗/空屏）：按原句照常发——绝不谎称读了
                     is ScreenAskOutcome.NotRead -> chatService.sendMessage(userMessage)
@@ -878,7 +879,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 chatService.sendMessage(userMessage, attachments = pendingAttachments)
             }
             result.fold(
-                onSuccess = { (userMsg, assistantMsg) ->
+                onSuccess = { exchange ->
+                    val userMsg = exchange.user
+                    val assistantMsg = exchange.assistant
                     // 被新发送/重试/清除顶替的旧协程：结果迟到，不回写（llz 3adf7df 代次保护）
                     if (sendGeneration != generation) return@fold
                     interruptedSendTurns -= userMessage.id
@@ -962,7 +965,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             val result = if (unstored) chatService.retryUnstoredMessage(target, selection.members)
             else chatService.retryMessage(target)
             result.fold(
-                onSuccess = { (user, assistant) ->
+                onSuccess = { exchange ->
+                    val user = exchange.user
+                    val assistant = exchange.assistant
                     if (sendGeneration != generation) return@fold
                     unstoredRetryTurns -= selection.turnId
                     val replacement = chatService.getDisplayHistory().filter { it.id == user.id || it.turnId == user.id || it.id == assistant.id }
